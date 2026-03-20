@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Photos Intervention</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f5f4f0; color: #2c2c2a; min-height: 100vh; }
+
+  header {
+    background: #fff;
+    border-bottom: 0.5px solid #d3d1c7;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  header h1 { font-size: 17px; font-weight: 500; }
+  header p { font-size: 12px; color: #888780; margin-top: 2px; }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 20px 16px; }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 0.5px solid #d3d1c7; margin-bottom: 20px; }
+  .tab { padding: 10px 16px; font-size: 14px; cursor: pointer; border-bottom: 2px solid transparent; color: #888780; }
+  .tab.active { color: #534AB7; border-bottom-color: #534AB7; font-weight: 500; }
+
+  .card { background: #fff; border: 0.5px solid #d3d1c7; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; }
+  .card h2 { font-size: 15px; font-weight: 500; margin-bottom: 16px; color: #444441; }
+
+  label { font-size: 13px; color: #5f5e5a; display: block; margin-bottom: 5px; }
+  input[type="text"] {
+    width: 100%; padding: 9px 12px;
+    border: 0.5px solid #b4b2a9; border-radius: 8px;
+    font-size: 14px; color: #2c2c2a; background: #fff; outline: none;
+  }
+  input[type="text"]:focus { border-color: #534AB7; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  @media(max-width:600px){ .row { grid-template-columns: 1fr; } }
+
+  .drop-zone {
+    border: 1.5px dashed #b4b2a9; border-radius: 10px;
+    padding: 28px 20px; text-align: center; cursor: pointer;
+    color: #888780; font-size: 14px; margin-top: 4px;
+  }
+  .drop-zone.over { border-color: #534AB7; background: #eeedfe; }
+  .drop-zone input { display: none; }
+
+  .preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px,1fr)); gap: 8px; margin-top: 12px; }
+  .preview-item { position: relative; aspect-ratio: 1; border-radius: 6px; overflow: hidden; }
+  .preview-item img { width: 100%; height: 100%; object-fit: cover; }
+  .preview-item .del { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; background: rgba(0,0,0,0.55); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #fff; font-size: 11px; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; border: 0.5px solid #b4b2a9; background: #fff; color: #2c2c2a; transition: background 0.15s; }
+  .btn:hover { background: #f1efe8; }
+  .btn.primary { background: #534AB7; color: #fff; border-color: #534AB7; }
+  .btn.primary:hover { background: #3c3489; }
+  .btn.danger { color: #a32d2d; border-color: #f09595; font-size: 12px; padding: 6px 10px; }
+  .btn.danger:hover { background: #fcebeb; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
+  .stat { background: #f1efe8; border-radius: 8px; padding: 14px 16px; }
+  .stat .val { font-size: 22px; font-weight: 500; }
+  .stat .lbl { font-size: 12px; color: #888780; margin-top: 2px; }
+
+  .search-bar { display: flex; gap: 10px; margin-bottom: 16px; }
+  .search-bar input { flex: 1; }
+
+  .client-card { border: 0.5px solid #d3d1c7; border-radius: 10px; overflow: hidden; margin-bottom: 12px; background: #fff; }
+  .client-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; cursor: pointer; }
+  .client-header:hover { background: #f5f4f0; }
+  .client-avatar { width: 36px; height: 36px; border-radius: 50%; background: #eeedfe; color: #534AB7; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 13px; }
+  .client-name { font-weight: 500; font-size: 14px; }
+  .client-meta { font-size: 12px; color: #888780; margin-top: 2px; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 500; background: #eeedfe; color: #534AB7; }
+
+  .intervention-list { border-top: 0.5px solid #d3d1c7; }
+  .intervention-item { padding: 12px 18px; border-bottom: 0.5px solid #f1efe8; display: flex; align-items: center; gap: 12px; }
+  .intervention-item:last-child { border-bottom: none; }
+  .int-thumb { display: flex; gap: 4px; }
+  .int-thumb img { width: 44px; height: 44px; object-fit: cover; border-radius: 5px; cursor: pointer; }
+  .int-thumb .more { width: 44px; height: 44px; border-radius: 5px; background: #f1efe8; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #888780; cursor: pointer; }
+  .int-info { flex: 1; }
+  .int-title { font-size: 13px; font-weight: 500; }
+  .int-date { font-size: 12px; color: #888780; margin-top: 2px; }
+  .expiry { font-size: 11px; color: #3b6d11; background: #eaf3de; padding: 2px 7px; border-radius: 999px; display: inline-block; margin-top: 4px; }
+
+  .alert { border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 12px; }
+  .alert.success { background: #eaf3de; color: #3b6d11; }
+  .alert.error { background: #fcebeb; color: #a32d2d; }
+
+  .empty { text-align: center; padding: 40px 20px; color: #888780; font-size: 14px; }
+
+  .loading { text-align: center; padding: 30px; color: #888780; font-size: 14px; }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal img { max-width: 90vw; max-height: 85vh; border-radius: 10px; display: block; }
+  .modal-close { position: absolute; top: 16px; right: 16px; background: rgba(0,0,0,0.5); color: #fff; border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+  .progress-bar { background: #eeedfe; border-radius: 4px; height: 6px; margin-top: 10px; overflow: hidden; display: none; }
+  .progress-fill { background: #534AB7; height: 100%; border-radius: 4px; transition: width 0.3s; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>📷 Photos Intervention</h1>
+    <p id="sync-status">Connexion...</p>
+  </div>
+  <button class="btn primary" onclick="switchTab('upload')">+ Nouvelle intervention</button>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <div class="tab active" id="tab-gallery" onclick="switchTab('gallery')">Galerie clients</div>
+    <div class="tab" id="tab-upload" onclick="switchTab('upload')">Ajouter</div>
+  </div>
+
+  <div id="view-gallery">
+    <div class="stats" id="stats-bar">
+      <div class="stat"><div class="val">—</div><div class="lbl">Clients</div></div>
+      <div class="stat"><div class="val">—</div><div class="lbl">Interventions</div></div>
+      <div class="stat"><div class="val">—</div><div class="lbl">Photos</div></div>
+    </div>
+    <div class="card" style="padding-bottom:8px">
+      <div class="search-bar">
+        <input type="text" id="search-input" placeholder="Rechercher un client..." oninput="renderGallery()">
+      </div>
+    </div>
+    <div id="gallery-list"><div class="loading">Chargement...</div></div>
+  </div>
+
+  <div id="view-upload" style="display:none">
+    <div class="card">
+      <h2>Nouvelle intervention</h2>
+      <div id="form-alert" style="display:none"></div>
+      <div class="row">
+        <div>
+          <label>Nom du client *</label>
+          <input type="text" id="f-client" placeholder="Ex : Dupont Martin" list="clients-list">
+          <datalist id="clients-list"></datalist>
+        </div>
+        <div>
+          <label>Date *</label>
+          <input type="text" id="f-date" placeholder="JJ/MM/AAAA">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Type d'intervention</label>
+          <input type="text" id="f-type" placeholder="Ex : Plomberie, électricité...">
+        </div>
+        <div>
+          <label>Technicien</label>
+          <input type="text" id="f-tech" placeholder="Prénom Nom">
+        </div>
+      </div>
+      <div style="margin-bottom:14px">
+        <label>Adresse</label>
+        <input type="text" id="f-addr" placeholder="Rue, ville">
+      </div>
+      <div style="margin-bottom:14px">
+        <label>Notes</label>
+        <input type="text" id="f-notes" placeholder="Observations...">
+      </div>
+
+      <label>Photos *</label>
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        📷 Cliquer ou glisser les photos ici<br>
+        <span style="font-size:12px;color:#b4b2a9">JPG, PNG — plusieurs photos acceptées</span>
+        <input type="file" id="file-input" accept="image/*" multiple onchange="handleFiles(this.files)">
+      </div>
+      <div class="preview-grid" id="preview-grid"></div>
+      <div class="progress-bar" id="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+
+      <div style="display:flex;gap:10px;margin-top:20px;justify-content:flex-end">
+        <button class="btn" onclick="resetForm()">Annuler</button>
+        <button class="btn primary" id="save-btn" onclick="saveIntervention()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="lightbox" onclick="closeLightbox()">
+  <div style="position:relative" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeLightbox()">×</button>
+    <img id="lightbox-img" src="" alt="">
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getStorage, ref, uploadString, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAEaJj0xEgBE5QkmMqmmld83rKikzcIJ60",
+  authDomain: "photo-intervention.firebaseapp.com",
+  projectId: "photo-intervention",
+  storageBucket: "photo-intervention.firebasestorage.app",
+  messagingSenderId: "686805622273",
+  appId: "1:686805622273:web:acf26453930c2054cf2a00"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+document.getElementById('sync-status').textContent = 'Connecté ✓';
+
+let allInterventions = [];
+let editPreview = [];
+
+function todayStr() {
+  const d = new Date();
+  return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+}
+
+function getExpiryYear(dateStr) {
+  const parts = dateStr.split('/');
+  if (parts.length === 3) return parseInt(parts[2]) + 10;
+  return null;
+}
+
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+window.switchTab = function(t) {
+  document.getElementById('view-gallery').style.display = t==='gallery' ? '' : 'none';
+  document.getElementById('view-upload').style.display = t==='upload' ? '' : 'none';
+  document.getElementById('tab-gallery').className = 'tab'+(t==='gallery'?' active':'');
+  document.getElementById('tab-upload').className = 'tab'+(t==='upload'?' active':'');
+  if (t==='gallery') loadInterventions();
+  if (t==='upload') { updateClientsList(); document.getElementById('f-date').value = todayStr(); }
+}
+
+async function loadInterventions() {
+  document.getElementById('gallery-list').innerHTML = '<div class="loading">Chargement...</div>';
+  try {
+    const q = query(collection(db, 'interventions'), orderBy('createdAt', 'desc'));
+    const snap = await getDocs(q);
+    allInterventions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderGallery();
+  } catch(e) {
+    document.getElementById('gallery-list').innerHTML = '<div class="empty">Erreur de chargement. Vérifiez votre connexion.</div>';
+  }
+}
+
+window.renderGallery = function() {
+  const q = document.getElementById('search-input').value.trim().toLowerCase();
+  const filtered = allInterventions.filter(iv => !q || (iv.client||'').toLowerCase().includes(q));
+
+  const clients = {};
+  for (const iv of filtered) {
+    const c = iv.client || 'Sans nom';
+    if (!clients[c]) clients[c] = [];
+    clients[c].push(iv);
+  }
+  const keys = Object.keys(clients).sort((a,b) => a.localeCompare(b,'fr'));
+
+  const totalPhotos = allInterventions.reduce((s,i)=>s+(i.photos||[]).length,0);
+  document.getElementById('stats-bar').innerHTML = `
+    <div class="stat"><div class="val">${Object.keys(clients).length}</div><div class="lbl">Clients</div></div>
+    <div class="stat"><div class="val">${allInterventions.length}</div><div class="lbl">Interventions</div></div>
+    <div class="stat"><div class="val">${totalPhotos}</div><div class="lbl">Photos</div></div>
+  `;
+
+  if (keys.length === 0) {
+    document.getElementById('gallery-list').innerHTML = '<div class="empty">Aucune intervention trouvée.<br>Cliquez sur "+ Nouvelle intervention" pour commencer.</div>';
+    return;
+  }
+
+  document.getElementById('gallery-list').innerHTML = keys.map(client => {
+    const ivs = clients[client];
+    const totalP = ivs.reduce((s,i)=>s+(i.photos||[]).length,0);
+    const lastDate = ivs.map(i=>i.date||'').sort().reverse()[0];
+    const initials = client.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+
+    const ivHtml = ivs.map(iv => {
+      const photos = iv.photos || [];
+      const thumbs = photos.slice(0,3).map(p =>
+        `<img src="${p}" onclick="openLightbox('${p}')">`
+      ).join('');
+      const more = photos.length > 3 ? `<div class="more">+${photos.length-3}</div>` : '';
+      const ey = getExpiryYear(iv.date||'');
+      return `<div class="intervention-item">
+        <div class="int-thumb">${thumbs}${more}</div>
+        <div class="int-info">
+          <div class="int-title">${esc(iv.type||'Intervention')}${iv.address?' — '+esc(iv.address):''}</div>
+          <div class="int-date">📅 ${iv.date||''}${iv.technician?' · 👷 '+esc(iv.technician):''}</div>
+          ${iv.notes?`<div class="int-date">📝 ${esc(iv.notes)}</div>`:''}
+          <div>${ey?`<span class="expiry">Archive jusqu'en ${ey}</span>`:''} <span style="font-size:11px;color:#b4b2a9">${photos.length} photo${photos.length>1?'s':''}</span></div>
+        </div>
+        <button class="btn danger" onclick="deleteIv('${iv.id}')">Suppr.</button>
+      </div>`;
+    }).join('');
+
+    return `<div class="client-card">
+      <div class="client-header" onclick="toggleClient(this)">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="client-avatar">${initials}</div>
+          <div>
+            <div class="client-name">${esc(client)}</div>
+            <div class="client-meta">${ivs.length} intervention${ivs.length>1?'s':''} · ${lastDate}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="badge">${totalP} photo${totalP>1?'s':''}</span>
+          <span>▾</span>
+        </div>
+      </div>
+      <div class="intervention-list" style="display:none">${ivHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+window.toggleClient = function(header) {
+  const list = header.nextElementSibling;
+  list.style.display = list.style.display === 'none' ? '' : 'none';
+}
+
+window.deleteIv = async function(id) {
+  if (!confirm('Supprimer cette intervention ?')) return;
+  await deleteDoc(doc(db, 'interventions', id));
+  await loadInterventions();
+}
+
+window.handleFiles = function(files) {
+  for (const f of files) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      editPreview.push({ name: f.name, dataUrl: e.target.result });
+      renderPreview();
+    };
+    reader.readAsDataURL(f);
+  }
+}
+
+function renderPreview() {
+  document.getElementById('preview-grid').innerHTML = editPreview.map((p,i) =>
+    `<div class="preview-item"><img src="${p.dataUrl}"><div class="del" onclick="removePreview(${i})">×</div></div>`
+  ).join('');
+}
+
+window.removePreview = function(i) { editPreview.splice(i,1); renderPreview(); }
+
+function showAlert(msg, type) {
+  const el = document.getElementById('form-alert');
+  el.className = 'alert ' + type;
+  el.textContent = msg;
+  el.style.display = 'block';
+  if (type==='success') setTimeout(()=>el.style.display='none', 3000);
+}
+
+window.saveIntervention = async function() {
+  const client = document.getElementById('f-client').value.trim();
+  const date = document.getElementById('f-date').value.trim() || todayStr();
+  if (!client) { showAlert('Veuillez saisir le nom du client.','error'); return; }
+  if (editPreview.length === 0) { showAlert('Veuillez ajouter au moins une photo.','error'); return; }
+
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true;
+  btn.textContent = 'Enregistrement...';
+
+  const pb = document.getElementById('progress-bar');
+  const pf = document.getElementById('progress-fill');
+  pb.style.display = 'block';
+
+  try {
+    const photoUrls = [];
+    for (let i = 0; i < editPreview.length; i++) {
+      pf.style.width = Math.round((i / editPreview.length) * 80) + '%';
+      try {
+        const storageRef = ref(storage, `interventions/${Date.now()}_${i}.jpg`);
+        await uploadString(storageRef, editPreview[i].dataUrl, 'data_url');
+        const url = await getDownloadURL(storageRef);
+        photoUrls.push(url);
+      } catch(storageErr) {
+        photoUrls.push(editPreview[i].dataUrl);
+      }
+    }
+
+    pf.style.width = '90%';
+    await addDoc(collection(db, 'interventions'), {
+      client,
+      date,
+      type: document.getElementById('f-type').value.trim(),
+      technician: document.getElementById('f-tech').value.trim(),
+      address: document.getElementById('f-addr').value.trim(),
+      notes: document.getElementById('f-notes').value.trim(),
+      photos: photoUrls,
+      createdAt: new Date().toISOString()
+    });
+
+    pf.style.width = '100%';
+    showAlert('Intervention enregistrée !', 'success');
+    resetForm();
+    setTimeout(() => switchTab('gallery'), 800);
+  } catch(e) {
+    showAlert('Erreur : ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Enregistrer';
+    setTimeout(() => { pb.style.display='none'; pf.style.width='0%'; }, 1000);
+  }
+}
+
+window.resetForm = function() {
+  ['f-client','f-date','f-type','f-tech','f-addr','f-notes'].forEach(id => document.getElementById(id).value='');
+  editPreview = [];
+  renderPreview();
+  document.getElementById('form-alert').style.display = 'none';
+}
+
+function updateClientsList() {
+  const clients = [...new Set(allInterventions.map(i=>i.client))].sort();
+  document.getElementById('clients-list').innerHTML = clients.map(c=>`<option value="${esc(c)}">`).join('');
+}
+
+window.openLightbox = function(src) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox').classList.add('open');
+}
+window.closeLightbox = function() { document.getElementById('lightbox').classList.remove('open'); }
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeLightbox(); });
+
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); handleFiles(e.dataTransfer.files); });
+
+loadInterventions();
+</script>
+</body>
+</html>
